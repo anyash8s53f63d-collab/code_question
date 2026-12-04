@@ -1,0 +1,148 @@
+Trees are non-linear hierarchical data structures composed of nodes connected by edges, while a Binary Search Tree (BST) is a specialized binary tree where every node’s left subtree contains only smaller values and its right subtree contains only larger values.
+Because trees do not have a single linear sequence like arrays or linked lists, navigating them requires structured traversal algorithms—primarily divided into Depth-First Search (DFS) and Breadth-First Search (BFS).
+
+1. Core Concepts: Trees vs. Binary Search Trees
+
+• General & Binary Trees. A tree starts at a single root node and branches down to leaf nodes (nodes with no children). In a Binary Tree, each node can have at most two children: a left child and a right child.
+• Binary Search Tree (BST) Invariant. A BST enforces a strict ordering rule at every single node:
+\(\text{All\ keys\ in\ Left\ Subtree}<\text{Node\ Key}<\text{All\ keys\ in\ Right\ Subtree}\)
+• Performance Impact. Because half of the remaining tree can be eliminated at each step, searching, inserting, and deleting in a balanced BST take \(O(\log n)\) time on average. However, if nodes are inserted in already-sorted order, the tree degenerates into a skewed linked list, degrading performance to O(n).
+
+2. Depth-First Search (DFS) Traversals
+
+DFS explores a single branch as deep as possible before backtracking. It uses the Call Stack (via recursion) or an explicit Stack data structure. All three DFS variants visit every node once, taking O(n) time and O(h) auxiliary space (where h is tree height).
+Consider this sample BST for the examples below:
+Show Code
+Download diagram SVG
+
+A. Preorder Traversal (Root → Left → Right)
+
+• Mechanism. Process the current node first, then recursively traverse the left subtree, followed by the right subtree.
+• Output on Sample Tree. 8, 3, 1, 6, 10, 14
+• Primary Use Cases. Cloning or serializing a tree (because parent nodes are created before their children) and generating prefix expressions.
+
+B. Inorder Traversal (Left → Root → Right)
+
+• Mechanism. Recursively traverse the left subtree first, process the current node, and then traverse the right subtree.
+• Output on Sample Tree. 1, 3, 6, 8, 10, 14
+• Primary Use Cases. Retrieving elements from a BST in strictly sorted ascending order (reversing to Right → Root → Left yields descending order) and finding the k-th smallest element.
+
+C. Postorder Traversal (Left → Right → Root)
+
+• Mechanism. Recursively traverse both the left and right subtrees completely before processing the current node.
+• Output on Sample Tree. 1, 6, 3, 14, 10, 8
+• Primary Use Cases. Deleting or freeing a tree from memory (children must be deleted before their parent), calculating subtree sizes/heights, and evaluating postfix expressions.
+python
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+def preorder(root):
+    if not root: return []
+    return [root.val] + preorder(root.left) + preorder(root.right)
+
+def inorder(root):
+    if not root: return []
+    return inorder(root.left) + [root.val] + inorder(root.right)
+
+def postorder(root):
+    if not root: return []
+    return postorder(root.left) + postorder(root.right) + [root.val]
+Use code with caution.
+
+3. Breadth-First Search (BFS) / Level-Order Traversal
+
+Level-order traversal visits nodes level by level, moving from left to right across each horizontal tier.
+• Mechanism. Instead of recursion, BFS uses a FIFO Queue. You enqueue the root, then loop while the queue is non-empty: pop the front node, process it, and push its non-null left and right children into the queue.
+• Output on Sample Tree. 8, 3, 10, 1, 6, 14
+• Complexity. O(n) time and O(w) space, where w is the maximum width of the tree. For a balanced binary tree, the bottom level holds up to n/2 nodes, meaning space complexity is O(n).
+• Primary Use Cases. Finding the shortest path in an unweighted tree, calculating minimum depth, and solving level-specific problems (such as right-side view or level averages).
+python
+from collections import deque
+
+def level_order(root):
+    if not root:
+        return []
+    
+    result = []
+    queue = deque([root])
+    
+    while queue:
+        level_size = len(queue)  # Snapshot current level size
+        current_level = []
+        
+        for _ in range(level_size):
+            node = queue.popleft()
+            current_level.append(node.val)
+            
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+                
+        result.append(current_level)
+        
+    return result  # Returns [[8], [3, 10], [1, 6, 14]]
+Use code with caution.
+
+4. Tree Depth vs. Tree Height
+
+While often used interchangeably in casual conversation, depth and height measure opposite directions:
+
+Metric	Measurement Direction	Root Value	Leaf Value
+Depth	Top-down (edges from the root to the target node)	0	Varies by branch
+Height	Bottom-up (edges on the longest path from the target node to a leaf)	Equals total tree height	0
+
+(Note: Some definitions count nodes instead of edges, which simply adds + 1 to every value, making a null tree have height 0 and a single-node tree have height 1.)
+• Recursive Height Formula. Height is naturally computed via postorder traversal because a parent cannot know its height until both subtrees report theirs:
+\(\text{Height}(node)=1+\max (\text{Height}(node.left),\text{Height}(node.right))\)
+python
+def max_height(root):
+    # Counting nodes: empty tree = 0, single node = 1
+    if not root:
+        return 0
+    return 1 + max(max_height(root.left), max_height(root.right))
+Use code with caution.
+
+5. BST Validation
+
+Validating a BST requires verifying that every node satisfies the global BST property—not just checking immediate parent-child relationships.
+
+The Common Trap
+
+Checking only node.left.val < node.val < node.right.val fails on trees like this:
+Show Code
+Download diagram SVG
+
+Approach 1: Min/Max Range Propagation (Top-Down)
+
+Pass valid lower (low) and upper (high) bounds down the recursion:
+• When moving left, the current node's value becomes the new strict upper bound (high = node.val).
+• When moving right, the current node's value becomes the new strict lower bound (low = node.val).
+python
+def is_valid_bst(root, low=float('-inf'), high=float('inf')):
+    if not root:
+        return True
+    
+    # Current node must strictly lie within (low, high)
+    if not (low < root.val < high):
+        return False
+    
+    return (is_valid_bst(root.left, low, root.val) and 
+            is_valid_bst(root.right, root.val, high))
+Use code with caution.
+
+Approach 2: Inorder Traversal Check
+
+Perform an inorder traversal (Left → Root → Right) and verify that every visited value is strictly greater than the previously visited value. If current.val <= prev.val at any point, the tree is not a valid BST. Both approaches run in O(n) time and O(h) space.
+
+Summary Comparison
+
+
+Algorithm	Strategy	Auxiliary Data Structure	Time Complexity	Worst-Case Space
+Preorder / Inorder / Postorder	DFS	Call Stack / Explicit Stack	O(n)	O(h) (O(n) skewed, \(O(\log n)\) balanced)
+Level-Order	BFS	Queue	O(n)	O(w) (O(n) for a balanced tree)
+Height / Depth	Postorder DFS	Call Stack	O(n)	O(h)
+BST Validation	DFS (Range or Inorder)	Call Stack	O(n)	O(h)
