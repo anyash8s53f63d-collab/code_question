@@ -1,0 +1,98 @@
+A 2D matrix can be modeled directly as an implicit graph where every valid cell \((r, c)\) acts as a node (vertex) and movement to adjacent cells acts as edges, eliminating the need to build an explicit adjacency list.
+
+1. Modeling a Grid as a Graph
+
+Unlike standard graph problems that provide a list of vertices \(V\) and edges \(E\), grid problems give you an \(M \times N\) matrix.
+• Vertices (Nodes): Each cell at coordinates (row, col) is a vertex. There are \(M \times N\) total vertices.
+• Edges: Connections exist between a cell and its valid neighbors. You do not store these in a separate adjacency list; instead, you compute them on the fly using direction arrays.
+	• 4-Directional Movement (Up, Down, Left, Right):python
+directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+Use code with caution.
+	• 8-Directional Movement (Includes Diagonals):python
+directions = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+Use code with caution.
+• Constraints (Edge Validity): Before moving to a neighbor (nr, nc), you must verify three conditions:
+	1. In-bounds: 0 <= nr < rows and 0 <= nc < cols
+	2. Traversable: The cell is not a wall/obstacle (e.g., grid[nr][nc] != 0)
+	3. Unvisited: The cell has not been processed yet.
+
+2. Core Traversal Algorithms on Grids
+
+
+Depth-First Search (DFS)
+
+DFS explores as deep as possible along one branch before backtracking. It is typically implemented using recursion (the call stack).
+• Best used for: Exhaustive exploration, finding connected components, flood fill, cycle detection, and path existence.
+• Caveat: On very large grids (e.g., \(1000 \times 1000\)), deep recursion can trigger a RecursionError (Stack Overflow).
+python
+def dfs(grid, r, c, visited):
+    rows, cols = len(grid), len(grid[0])
+    # Base case: out of bounds, obstacle, or already visited
+    if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 0 or (r, c) in visited:
+        return
+    
+    visited.add((r, c))
+    
+    # Explore all 4 directions
+    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        dfs(grid, r + dr, c + dc, visited)
+Use code with caution.
+
+Breadth-First Search (BFS)
+
+BFS explores neighbors level-by-level (in concentric "ripples" outward from the starting cell) using a First-In, First-Out (FIFO) queue.
+• Best used for: Shortest path in an unweighted grid and multi-source propagation (e.g., spreading fire, rotting oranges).
+python
+from collections import deque
+
+def bfs(grid, start_r, start_c):
+    rows, cols = len(grid), len(grid[0])
+    queue = deque([(start_r, start_c, 0)])  # (row, col, distance)
+    visited = {(start_r, start_c)}
+    
+    while queue:
+        r, c, dist = queue.popleft()
+        
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1 and (nr, nc) not in visited:
+                visited.add((nr, nc))  # Mark visited UPON ENQUEUING
+                queue.append((nr, nc, dist + 1))
+Use code with caution.
+
+3. Essential Grid-Graph Patterns
+
+
+Pattern A: Connected Components (e.g., Number of Islands)
+
+• Goal: Count how many isolated groups of connected cells exist.
+• Mechanism: Loop through every cell in the grid. Whenever you hit an unvisited target cell (e.g., land '1'), increment your counter and run DFS or BFS to visit and mark the entire component so it isn't counted again.
+
+Pattern B: Flood Fill (e.g., Paint Bucket Tool)
+
+• Goal: Change the value of a starting cell and all contiguous cells sharing its original value.
+• Mechanism: Record original_color = grid[sr][sc]. If original_color == new_color, return immediately (prevents infinite loops). Otherwise, traverse outward via DFS/BFS, overwriting grid[r][c] = new_color. Here, changing the cell's color acts as your visited marker.
+
+Pattern C: Shortest Path in an Unweighted Grid
+
+• Goal: Find the minimum number of steps from Start to Target.
+• Mechanism: Must use BFS. Because all edges have an equal weight of \(1\), the very first time BFS reaches the Target cell is guaranteed to be via the shortest possible path. DFS cannot guarantee this without exploring every possible path.
+
+Pattern D: Multi-Source BFS
+
+• Goal: Find the minimum time/distance from any of several starting points to all other cells (e.g., Rotting Oranges, 01 Matrix).
+• Mechanism: Instead of pushing one starting node into the queue, scan the grid first and push all starting nodes into the queue at distance = 0. Run standard BFS from there; all sources will expand outward simultaneously.
+
+4. Complexity & Optimization Techniques
+
+
+Metric	Complexity	Explanation
+Time Complexity	\(\mathcal{O}(M \times N)\)	Every cell is visited and processed at most once; each cell checks a constant number of neighbors (\(4\) or \(8\)).
+Space Complexity	\(\mathcal{O}(M \times N)\)	Worst-case size of the visited set, BFS queue, or recursion call stack (e.g., a snake-like path covering the whole grid).
+
+
+Key Optimizations & Pitfalls
+
+1. Mark Visited Upon Enqueuing (BFS): Always add (nr, nc) to visited before pushing it into the queue, not when popping it. Marking upon popping allows multiple neighbors to add the same cell to the queue simultaneously, causing Memory Limit Exceeded (MLE) or Time Limit Exceeded (TLE).
+2. In-Place Modification: If the problem allows mutating the input matrix, overwrite visited cells (e.g., changing '1' to '0' or '#') instead of maintaining a separate visited hash set or boolean matrix. This reduces auxiliary memory overhead significantly.
+3. 2D Set vs. Boolean Grid: In Python, a 2D boolean array [[False]*cols for _ in range(rows)] has much faster lookup and lower memory overhead than a set of tuples {(r, c)}.
