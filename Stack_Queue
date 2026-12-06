@@ -1,0 +1,41 @@
+Stacks follow LIFO (Last In, First Out—like a stack of plates), while queues follow FIFO (First In, First Out—like a line at a ticket counter). 
+Both handle basic insertions and removals in O(1) time, making them ideal for nested structures, linear range queries, and level-by-level exploration. 
+
+
+1. Valid Parentheses / Brackets
+
+Checking balanced brackets ((), [], {}) is a textbook LIFO problem because the most recently opened bracket must be the first one closed.
+• How it works:
+	1. Scan the string left to right.
+	2. When you see an opening bracket ((, [, {), push it onto the stack.
+	3. When you see a closing bracket (), ], }), check if the stack is empty or if the top doesn't match—if so, return false. Otherwise, pop the top.
+	4. At the end, return true only if the stack is completely empty (no unclosed openers left).
+• Why "([)]" fails: Pushing ( then [ puts [ on top. Seeing ) compares it against [ (mismatched), so it fails immediately.
+• Complexity: O(n) time and up to O(n) space in the worst case (all opening brackets).
+
+2. Monotonic Stacks
+
+A monotonic stack is a normal stack whose elements stay in strictly increasing or strictly decreasing order (either from bottom to top or top to bottom—be consistent with your convention). Whenever a new element breaks that order, you pop violating elements before pushing the new one.
+• Why use it: It turns O(n²) brute-force scans into O(n) single passes because each element is pushed once and popped at most once. You usually store indices rather than raw values so you can compute distances or look up values in the array.
+• Example — Next Greater / Warmer Element:
+Suppose you have daily temperatures [73, 74, 75, 71, 69, 72] and want the number of days until a warmer day. Keep indices on a stack whose temperatures are decreasing from bottom to top:
+	• 73 (idx 0): stack [0].
+	• 74 (idx 1): warmer than 73! Pop 0, record 1 - 0 = 1 day for idx 0, push 1. Stack: [1].
+	• 75 (idx 2): warmer than 74! Pop 1, record 2 - 1 = 1 day for idx 1, push 2. Stack: [2].
+	• 71 (idx 3) & 69 (idx 4): colder than 75, so push both. Stack: [2, 3, 4] (vals 75, 71, 69).
+	• 72 (idx 5): warmer than 69 (pop 4, ans 5-4=1) and 71 (pop 3, ans 5-3=2), stops at 75, push 5. Remaining indices (2, 5) have no warmer day (0).
+• Common applications: Next/Previous Greater or Smaller Element, Stock Span, and Largest Rectangle in a Histogram.
+
+3. Queue-Based BFS Traversal
+
+Breadth-First Search (BFS) explores a graph or tree level by level—visiting all neighbors at distance 1, then distance 2, and so on. A FIFO queue enforces this order naturally: nodes discovered earlier are expanded earlier.
+• How it works (Graph / Tree):
+	1. Mark the starting node as visited and enqueue it.
+	2. While the queue is not empty:
+		• Dequeue the front node u (and process it).
+		• For each unvisited neighbor v of u, mark v as visited and enqueue v.
+• Key properties:
+	• Shortest path in unweighted graphs: Because nodes are reached in increasing order of step count, the first time BFS reaches a target node is guaranteed to use the fewest edges.
+	• Level tracking: Process len(queue) nodes in a batch per iteration of the while loop if you need to know the exact depth/level of each layer.
+	• Visited set is crucial in graphs: Without a visited set, cycles will cause infinite loops.
+• Complexity: O(V + E) time (visiting every vertex and checking its edges) and O(V) space for the queue and visited set.
