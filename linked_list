@@ -1,0 +1,100 @@
+Mastering singly linked lists comes down to three foundational pointer manipulation patterns: in-place pointer reversal, using a dummy node to splice lists, and racing two pointers at different speeds. Because linked lists lack random indexing and backward links, every operation relies on carefully updating next references without losing track of the remaining nodes.
+
+1. Reversing a Linked List (Iterative & Recursive)
+
+The goal is to flip the direction of every next pointer so the tail becomes the new head.
+
+The Three-Pointer Iterative Approach
+
+To reverse a list in-place without losing the rest of the chain, you need three pointers: prev, curr, and next_node.
+1. Initialize. Set prev = None (since the original head will become the new tail pointing to null) and curr = head.
+2. Save the next node. Before changing curr.next, store next_node = curr.next so you don't lose access to the rest of the list.
+3. Reverse the link. Point curr.next = prev.
+4. Advance pointers. Shift prev = curr and curr = next_node.
+5. Repeat until curr is None. At that point, prev points to the new head.
+python
+def reverse_list(head):
+    prev = None
+    curr = head
+    
+    while curr:
+        next_node = curr.next  # 1. Save next node
+        curr.next = prev       # 2. Reverse pointer
+        prev = curr            # 3. Advance prev
+        curr = next_node       # 4. Advance curr
+        
+    return prev
+Use code with caution.
+• Time Complexity. O(n) — visits each of the n nodes once.
+• Space Complexity. O(1) — uses only three extra variables regardless of list size.
+• Recursive Alternative. You can also reverse recursively by reversing the sublist head.next and setting head.next.next = head and head.next = None. While clean, this uses O(n) space on the call stack.
+
+2. Merging Two Sorted Lists (Dummy Node Technique)
+
+Given two sorted linked lists l1 and l2, the goal is to weave their existing nodes together into a single sorted list without allocating new nodes.
+
+How the Dummy Node Works
+
+A dummy node (or sentinel node) acts as a fixed placeholder before the actual head of the merged list. It eliminates edge-case checks for initializing an empty result list.
+1. Create a dummy head. Instantiate dummy = ListNode(0) and set a builder pointer tail = dummy.
+2. Compare and splice. While both l1 and l2 are non-null, compare l1.val and l2.val. Attach the smaller node to tail.next, and advance both tail and the chosen list's pointer.
+3. Attach the remainder. Once one list runs out, connect tail.next directly to whichever list still has remaining nodes (since it is already sorted).
+4. Return the real head. Return dummy.next, skipping the placeholder node.
+python
+def merge_two_lists(l1, l2):
+    dummy = ListNode(0)
+    tail = dummy
+    
+    while l1 and l2:
+        if l1.val <= l2.val:
+            tail.next = l1
+            l1 = l1.next
+        else:
+            tail.next = l2
+            l2 = l2.next
+        tail = tail.next
+        
+    # Attach whichever list is not exhausted
+    tail.next = l1 if l1 else l2
+    
+    return dummy.next
+Use code with caution.
+• Time Complexity. O(n + m) — where n and m are the lengths of the two lists.
+• Space Complexity. O(1) — rewires existing nodes in place with one constant dummy node.
+
+3. Cycle Detection (Floyd’s Tortoise and Hare)
+
+A cycle occurs when a node's next pointer loops back to an earlier node in the list. While a hash set can track visited nodes in O(n) space, Floyd's Cycle Detection Algorithm solves this in O(1) space using two pointers moving at different speeds.
+
+Why Fast and Slow Pointers Meet
+
+1. Initialize. Start both slow and fast at head.
+2. Move at different speeds. In each iteration, move slow forward by 1 step (slow = slow.next) and fast forward by 2 steps (fast = fast.next.next).
+3. Check termination.
+	• No Cycle. If fast or fast.next reaches None, the list has an end and no cycle exists.
+	• Cycle Exists. Once both pointers enter the loop, fast closes the gap behind slow by 2 - 1 = 1 node per step. Because the gap shrinks by 1 each turn, fast is guaranteed to land directly on slow without jumping over it.
+python
+def has_cycle(head):
+    slow = head
+    fast = head
+    
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        
+        if slow == fast:  # Compare node references, not node values
+            return True
+            
+    return False
+Use code with caution.
+• Time Complexity. O(n) — fast reaches the end in n/2 steps if acyclic, or laps slow within one loop traversal if cyclic.
+• Space Complexity. O(1) — requires only two pointers.
+• Bonus — Finding the Cycle Start. If slow == fast, reset one pointer back to head and move both pointers 1 step at a time. The exact node where they meet again is the entrance to the cycle.
+
+Summary Comparison
+
+
+Operation	Core Pattern	Time Complexity	Extra Space	Key Pitfall to Avoid
+Reverse List	prev, curr, next trio	O(n)	O(1)	Overwriting curr.next before saving it
+Merge Sorted	Dummy head + splice	O(n + m)	O(1)	Forgetting to append the non-empty tail
+Cycle Detection	Fast (2x) & Slow (1x)	O(n)	O(1)	Comparing slow.val == fast.val instead of node references
