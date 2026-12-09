@@ -1,0 +1,134 @@
+Binary Search is an efficient algorithm that finds a target value or optimal answer by repeatedly cutting a monotonic search space in half, reducing time complexity from O(N) to \(O(\log N)\).
+While most people learn it on simple sorted lists, its true power lies in identifying any predictable pattern (monotonicity) that lets you safely discard half of your remaining possibilities at every step.
+
+1. Standard Binary Search (Sorted Arrays)
+
+This is the classic form used to find an exact value—or its first/last occurrence—in a sorted array.
+
+How It Works
+
+1. Define boundaries: Set two pointers, low = 0 and high = n - 1.
+2. Find the midpoint: Calculate mid = low + (high - low) // 2 (this prevents integer overflow compared to (low + high) // 2).
+3. Compare and eliminate:
+	• If arr[mid] == target, return mid.
+	• If arr[mid] < target, the target cannot be in the left half; move low = mid + 1.
+	• If arr[mid] > target, the target cannot be in the right half; move high = mid - 1.
+4. Repeat: Loop while low <= high. If the loop finishes without a match, return -1.
+
+Python Implementation
+
+python
+def binary_search(arr, target):
+    low, high = 0, len(arr) - 1
+    
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+            
+    return -1
+Use code with caution.
+• Time Complexity: \(O(\log N)\) — Halving the search space each iteration.
+• Space Complexity: O(1) — Iterative implementation uses constant memory.
+
+2. Binary Search on Rotated Sorted Arrays
+
+A rotated sorted array is a sorted array shifted at an unknown pivot (e.g., [0, 1, 2, 4, 5, 6, 7] rotated becomes [4, 5, 6, 7, 0, 1, 2]). Standard binary search breaks here because arr[mid] > target no longer guarantees the target is on the left.
+
+The Core Insight
+
+When you split a rotated sorted array at mid, at least one half (either low to mid, or mid to high) is guaranteed to be completely sorted. You can check if the target falls inside that sorted half's range; if it does, search there—otherwise, discard it and search the other half.
+
+Step-by-Step Logic
+
+1. Calculate mid and check if arr[mid] == target.
+2. Check if the left half is sorted (arr[low] <= arr[mid]):
+	• If arr[low] <= target < arr[mid], the target is inside this sorted range → high = mid - 1.
+	• Otherwise, it must be in the right half → low = mid + 1.
+3. Otherwise, the right half must be sorted (arr[mid] < arr[high]):
+	• If arr[mid] < target <= arr[high], the target is inside this sorted range → low = mid + 1.
+	• Otherwise, it must be in the left half → high = mid - 1.
+
+Python Implementation
+
+python
+def search_rotated(nums, target):
+    low, high = 0, len(nums) - 1
+    
+    while low <= high:
+        mid = low + (high - low) // 2
+        if nums[mid] == target:
+            return mid
+            
+        # Left half is sorted
+        if nums[low] <= nums[mid]:
+            if nums[low] <= target < nums[mid]:
+                high = mid - 1
+            else:
+                low = mid + 1
+        # Right half is sorted
+        else:
+            if nums[mid] < target <= nums[high]:
+                low = mid + 1
+            else:
+                high = mid - 1
+                
+    return -1
+Use code with caution.
+(Note: If the array contains duplicate values, add a check if nums[low] == nums[mid] == nums[high]: low += 1; high -= 1 before checking sorted halves, which degrades worst-case time to O(N).)
+
+3. Binary Search on Answer Ranges
+
+Sometimes you aren't searching inside an array at all—you are searching through a range of possible numerical answers for an optimization problem (e.g., "What is the minimum speed to finish eating bananas in H hours?" or "Minimize the maximum pages allocated to a student").
+
+When to Use It
+
+Use this pattern when:
+1. You need to find a minimum or maximum valid value.
+2. The answer lies within a known numerical range [min_possible, max_possible].
+3. Monotonicity holds: If an answer X is valid, then all values greater than X (or less than X) are also valid. This creates a boolean search space like [False, False, False, True, True, True].
+
+How It Works
+
+1. Define the answer bounds: Set low to the smallest theoretically possible answer and high to the largest.
+2. Write a feasibility helper (is_valid(mid)): A function that checks whether mid satisfies the problem's constraints (usually taking O(N) time).
+3. Narrow the range:
+	• If is_valid(mid) is True: record mid as a potential answer, then try to find a better one (e.g., for minimization, set high = mid - 1).
+	• If is_valid(mid) is False: mid is too small/large, so adjust bounds (low = mid + 1).
+
+Python Template (Minimizing the Answer)
+
+python
+def solve_on_answer(data):
+    def is_valid(candidate):
+        # Greedy or linear check in O(N) time
+        # Returns True if 'candidate' satisfies problem constraints
+        pass
+
+    low = min_possible_answer
+    high = max_possible_answer
+    best_ans = high
+    
+    while low <= high:
+        mid = low + (high - low) // 2
+        if is_valid(mid):
+            best_ans = mid      # Valid answer found; try to minimize further
+            high = mid - 1
+        else:
+            low = mid + 1       # Invalid; need a larger candidate
+            
+    return best_ans
+Use code with caution.
+• Time Complexity: \(O(N \log(\text{Range}))\), where N is the time taken by is_valid().
+
+Summary Comparison
+
+
+Pattern	What You Search	Elimination Condition	Time Complexity
+Standard BS	Indices of a sorted array	arr[mid] < target vs arr[mid] > target	\(O(\log N)\)
+Rotated Array BS	Indices of a pivoted array	Check which half is sorted, then check target bounds	\(O(\log N)\)
+BS on Answer	Numerical range [low, high]	Boolean output of a helper function is_valid(mid)	\(O(N \log(\text{Range}))\)
