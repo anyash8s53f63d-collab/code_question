@@ -1,0 +1,26 @@
+
+1. Custom Comparators
+
+A custom comparator tells your sort function how to rank two items when default ordering isn't enough—like sorting [start, end] pairs by start time, breaking ties by end time, or sorting by end time first.
+• Sort by start time (ascending): Put earlier-starting intervals first (a.start - b.start or key=lambda x: x[0]).
+• Tie-breaker or custom rule: If two meetings start at the same time, you might sort by shorter duration or earlier end time first.
+• Sort by end time (ascending): Useful when greedily picking non-overlapping intervals so you free up the timeline as soon as possible.
+
+2. Merging Overlapping Intervals
+
+Given a list of intervals, combine any that overlap into single continuous blocks. (Note: Depending on the problem, touching endpoints like [1, 4] and [4, 5] may count as overlapping.)
+1. Sort by start time so overlapping intervals sit next to each other.
+2. Seed the result list with the first interval.
+3. Sweep through the rest:
+	• Overlap (curr.start <= prev.end): Merge them by updating prev.end = max(prev.end, curr.end).
+	• No overlap (curr.start > prev.end): Append curr as a new interval.
+Example: [[1, 3], [2, 6], [8, 10]] → [1, 3] and [2, 6] overlap (2 <= 3), merging into [1, 6]; [8, 10] stays separate → [[1, 6], [8, 10]].
+
+3. Meeting Room Scheduling
+
+Meeting room problems usually ask two things: Can one person/room attend all meetings? or How many rooms are needed at peak overlap?
+• One room / conflict check (Meeting Rooms I): Sort by start time and scan adjacent pairs. If curr.start < prev.end (using < rather than <= if back-to-back meetings like [1, 5] and [5, 8] don't clash), there's a conflict.
+• Minimum rooms needed (Meeting Rooms II): Sort meetings by start time and use a min-heap (priority queue) storing the end times of active meetings:
+	• If curr.start >= heap.peek(), a room has freed up—pop the earliest end time to reuse that room.
+	• Push curr.end onto the heap.
+	• At the end, heap.size() is the minimum number of rooms required.
