@@ -1,0 +1,96 @@
+A Heap (implemented as a Priority Queue) is a specialized tree-based data structure that maintains the minimum or maximum element at its root in \(O(1)\) time, making it the optimal tool for tracking top-\(K\) elements and merging \(K\) sorted streams.
+1. Core Mechanics of a Heap
+
+Before solving problems, it helps to understand why a Binary Heap is so fast for these specific tasks:
+• Structure: It is a Complete Binary Tree (every level is completely filled except possibly the last, which fills from left to right). Because of this, it is stored compactly in a standard array without needing pointer overhead.
+• Heap Property:
+	• Min-Heap: Every parent node is \(\le \) its children. The smallest element is always at the root (index 0).
+	• Max-Heap: Every parent node is \(\ge \) its children. The largest element is always at the root (index 0).
+• Time Complexities:
+	• Peek at root (min/max): \(O(1)\)
+	• Insert (push) / Remove root (pop): \(O(\log N)\), where \(N\) is the number of elements currently in the heap.
+	• Build a heap from an unsorted array (Heapify): \(O(N)\)
+
+2. Pattern A: Finding the \(K\)th Largest or Smallest Element
+
+
+The Counter-Intuitive Rule (Crucial Exam/Interview Pitfall)
+
+To find the \(K\)th Largest element, you use a Min-Heap of size \(K\).
+To find the \(K\)th Smallest element, you use a Max-Heap of size \(K\).
+Why? Imagine a VIP club that only holds \(K\) people (the top \(K\) largest numbers seen so far). To decide if a new person gets in, you only need to compare them against the weakest person currently inside the club. A Min-Heap keeps that "weakest of the top \(K\)" right at the root for an instant \(O(1)\) comparison.
+
+Step-by-Step Algorithm (\(K\)th Largest)
+
+1. Initialize an empty Min-Heap.
+2. Iterate through each number num in the input array of size \(N\):
+	1. Push num into the Min-Heap.
+	2. If the heap's size exceeds \(K\), pop the root (this evicts the smallest element, leaving only the \(K\) largest seen so far).
+3. After processing all \(N\) elements, the root of the Min-Heap is the \(K\)th largest element.
+
+Dry Run Example
+
+Find the \(2\)nd largest (\(K = 2\)) element in [3, 2, 1, 5, 6, 4]:
+
+Step	Current num	Action	Min-Heap State (Root is leftmost)
+1	3	Push 3 (size \(\le 2\))	[3]
+2	2	Push 2 (size \(\le 2\))	[2, 3]
+3	1	Push 1 \(\rightarrow \) size is 3 (\(>2\)) \(\rightarrow \) Pop 1	[2, 3]
+4	5	Push 5 \(\rightarrow \) size is 3 (\(>2\)) \(\rightarrow \) Pop 2	[3, 5]
+5	6	Push 6 \(\rightarrow \) size is 3 (\(>2\)) \(\rightarrow \) Pop 3	[5, 6]
+6	4	Push 4 \(\rightarrow \) size is 3 (\(>2\)) \(\rightarrow \) Pop 4	[5, 6]
+
+✅ Result: The root of the heap is 5.
+
+Complexity Analysis
+
+• Time Complexity: \(O(N \log K)\). We process \(N\) elements, and each heap operation takes \(O(\log K)\) because the heap never grows larger than \(K\). (This beats sorting the whole array in \(O(N \log N)\) when \(K \ll N\)).
+• Space Complexity: \(O(K)\) to store the heap.
+
+3. Pattern B: Merging \(K\) Sorted Lists
+
+
+The Intuition
+
+If you have \(K\) sorted lists, the overall smallest element must be one of the \(K\) heads (first elements) of those lists. Instead of scanning all \(K\) heads every single time (which takes \(O(K)\) per element), we keep those \(K\) heads inside a Min-Heap so we can fetch the global minimum in \(O(\log K)\) time.
+
+Step-by-Step Algorithm
+
+1. Initialize an empty Min-Heap.
+2. Push the first node/element from each of the \(K\) non-empty lists into the Min-Heap. (Note: Along with the value, store a reference to the node or the (list_index, element_index) so you know where to pull the next element from).
+3. Create a dummy head for your merged result list.
+4. While the Min-Heap is not empty:
+	1. Pop the smallest element from the Min-Heap and append it to your result list.
+	2. Check if the list from which this element came has a next element.
+	3. If it does, push that next element into the Min-Heap.
+5. Return the merged list.
+
+Visual Trace Example
+
+Merge \(K = 3\) sorted lists:
+• List 0: 1 -> 4 -> 5
+• List 1: 1 -> 3 -> 4
+• List 2: 2 -> 6
+1. Initial Heap (heads of all 3 lists): [(1, L0), (1, L1), (2, L2)]
+2. Pop (1, L0): Result: 1. Push next from L0 (4). Heap: [(1, L1), (2, L2), (4, L0)]
+3. Pop (1, L1): Result: 1 -> 1. Push next from L1 (3). Heap: [(2, L2), (3, L1), (4, L0)]
+4. Pop (2, L2): Result: 1 -> 1 -> 2. Push next from L2 (6). Heap: [(3, L1), (4, L0), (6, L2)]
+5. Pop (3, L1): Result: 1 -> 1 -> 2 -> 3. Push next from L1 (4). Heap: [(4, L0), (4, L1), (6, L2)]
+6. ...continue until heap is empty...
+✅ Final Result: 1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6
+
+Complexity Analysis
+
+Let \(N\) be the total number of elements across all \(K\) lists.
+• Time Complexity: \(O(N \log K)\). Every single one of the \(N\) elements is pushed into and popped from the heap exactly once. Since there are at most \(K\) lists, the heap size never exceeds \(K\), making each push/pop \(O(\log K)\).
+• Space Complexity: \(O(K)\) auxiliary space for the heap (excluding the \(O(N)\) output list).
+
+4. Side-by-Side Comparison
+
+
+Feature	\(K\)th Largest Element	Merge \(K\) Sorted Lists
+Heap Type	Min-Heap (Max-Heap for \(K\)th smallest)	Min-Heap (assuming ascending lists)
+Max Heap Size	\(K\)	\(K\)
+What triggers a push?	Iterating linearly through the input array	Popping an element triggers pushing its successor
+Time Complexity	\(O(N \log K)\) (\(N\) = array length)	\(O(N \log K)\) (\(N\) = total elements across all lists)
+Space Complexity	\(O(K)\)	\(O(K)\)
