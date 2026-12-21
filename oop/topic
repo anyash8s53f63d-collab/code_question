@@ -1,0 +1,11 @@
+
+Class:	Blueprint
+Object:	Instance of class
+Constructor:	Initializes an object
+self:	Current object reference
+Encapsulation:	Bundling and controlling data
+Inheritance:	Reusing parent class features
+Polymorphism:	Different behaviours
+Abstraction:	Hiding implementation details
+Overloading:	Same method name, different inputs
+Overriding:	Child redefines parent method
