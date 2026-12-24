@@ -5,7 +5,7 @@ int main() {
     printf("How many numbers do you want to enter? ");
     scanf("%d", &n);
 
-    int x[n]; // Array size is set dynamically by the user
+    int x[n]; // dynamically by the user
 
     printf("Enter %d numbers:\n", n);
     for (int i = 0; i < n; i++) {
